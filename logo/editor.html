@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terra Terra — logo dinamico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ui-bg: #ecebe7;
+    --panel: #ffffff;
+    --ink: #1b1b1a;
+    --muted: #74736e;
+    --line: #e2e1dc;
+    --field: #f4f3f0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ui-bg: #161615;
+      --panel: #1f1f1e;
+      --ink: #eeede8;
+      --muted: #9a9993;
+      --line: #33332f;
+      --field: #2a2a28;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Open Sans", system-ui, sans-serif;
+    font-size: 13px;
+    background: var(--ui-bg);
+    color: var(--ink);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    min-height: 100vh;
+  }
+
+  /* ---------- stage ---------- */
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 28px 16px;
+    min-width: 0;
+  }
+  #logo {
+    width: min(72vh, 100%);
+    max-width: 680px;
+    aspect-ratio: 1;
+    display: block;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 40px rgba(0,0,0,.10);
+  }
+  .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .status {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 1.4em;
+    letter-spacing: .02em;
+  }
+  .sizes {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sizes svg { display: block; }
+
+  /* ---------- panel ---------- */
+  .panel {
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+    padding: 18px 20px 40px;
+  }
+  .panel h1 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+  .panel .sub { color: var(--muted); margin: 0 0 8px; font-size: 12px; }
+  section { border-top: 1px solid var(--line); padding: 12px 0 6px; }
+  section h2 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 10px;
+    margin-bottom: 9px;
+  }
+  .row > span { color: var(--ink); }
+  .row output, .row .num {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); margin: 0; }
+  .row input[type=text] {
+    grid-column: 1 / -1;
+    width: 100%;
+    font: inherit;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+    border-radius: 4px;
+  }
+  .row input[type=color] {
+    width: 44px; height: 26px; padding: 0; border: 1px solid var(--line);
+    border-radius: 4px; background: none; cursor: pointer;
+  }
+  .row.check { grid-template-columns: auto 1fr; cursor: pointer; }
+  .row.check input { margin: 0; accent-color: var(--ink); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--line); cursor: pointer; padding: 0;
+    display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  }
+  button.btn, label.btn {
+    font: inherit;
+    font-size: 12px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--ink);
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button.btn:hover, label.btn:hover { border-color: var(--muted); }
+  button.btn[aria-pressed=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .hint { color: var(--muted); font-size: 11px; margin: -2px 0 10px; line-height: 1.45; }
+  input[type=file] { display: none; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 8px; }
+  .preset {
+    width: 52px; height: 52px; border-radius: 50%; padding: 0; cursor: pointer;
+    border: 2px solid transparent; outline: 1px solid var(--line);
+    background: var(--field) center / cover no-repeat;
+    font: inherit; font-size: 10px; color: var(--muted);
+  }
+  .preset[aria-pressed=true] { border-color: var(--ink); outline-color: var(--ink); }
+  .row select.btn { padding: 4px 6px; }
+
+  @media (max-width: 880px) {
+    body { grid-template-columns: 1fr; }
+    .panel { height: auto; position: static; border-left: 0; border-top: 1px solid var(--line); }
+    #logo { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<main class="stage">
+  <!-- Coordinate: 1 unità = 1 px del logo (100 × 100, origine al centro) -->
+  <svg id="logo" viewBox="-50 -50 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="ringPath" d="" fill="none"/>
+      <clipPath id="maskClip"><circle id="maskCircle" cx="0" cy="0" r="17.5"/><use id="textClip" href="#ringText"/></clipPath>
+    </defs>
+    <g id="content">
+      <rect id="bg" x="-50" y="-50" width="100" height="100"/>
+      <g id="maskGroup" clip-path="url(#maskClip)">
+        <rect id="maskFill" x="-50" y="-50" width="100" height="100"/>
+        <image id="maskImg" preserveAspectRatio="xMidYMid slice"/>
+      </g>
+      <g id="ringGroup">
+        <text id="ringText" font-family="'Open Sans', sans-serif" font-weight="400">
+          <textPath id="ringTextPath" href="#ringPath" startOffset="0"></textPath>
+        </text>
+      </g>
+      <g id="axes" font-family="'Open Sans', sans-serif" font-weight="300" text-anchor="middle">
+        <line id="ax-x" x1="0" y1="0"/>
+        <line id="ax-y" x1="0" y1="0"/>
+        <line id="ax-z" x1="0" y1="0"/>
+        <text id="lb-x" dy="0.357em">X</text>
+        <text id="lb-y" dy="0.357em">Y</text>
+        <text id="lb-z" dy="0.357em">Z</text>
+      </g>
+    </g>
+    <!-- solo per misurare la lunghezza naturale del testo -->
+    <text id="measure" data-measure font-family="'Open Sans', sans-serif" font-weight="400" visibility="hidden" x="-200" y="-200"></text>
+  </svg>
+
+  <div class="status" id="status">&nbsp;</div>
+
+  <div class="transport">
+    <button class="btn" id="playBtn" aria-pressed="false">❚❚ Pausa</button>
+    <span style="width:8px"></span>
+    <button class="btn mode" data-mode="loop" aria-pressed="true">Loop</button>
+    <button class="btn mode" data-mode="iso" aria-pressed="false">Isometrica</button>
+    <button class="btn mode" data-mode="cav" aria-pressed="false">Cavaliera</button>
+    <button class="btn mode" data-mode="mono" aria-pressed="false">Monometrica</button>
+  </div>
+
+  <div class="sizes">
+    <figure><svg width="100" height="100" viewBox="-50 -50 100 100"><use href="#content"/></svg><figcaption>100 px (1:1)</figcaption></figure>
+    <figure><svg width="64" height="64" viewBox="-50 -50 100 100"><use href="#content"/></svg><figcaption>64 px</figcaption></figure>
+    <figure><svg width="32" height="32" viewBox="-50 -50 100 100"><use href="#content"/></svg><figcaption>32 px</figcaption></figure>
+  </div>
+</main>
+
+<aside class="panel">
+  <h1>Terra Terra — logo</h1>
+  <p class="sub">Editor del logo dinamico. Le impostazioni restano salvate in questo browser.</p>
+  <div id="controls"></div>
+
+  <section>
+    <h2>Esporta</h2>
+    <div class="btns">
+      <button class="btn" id="exportSvg">SVG del fotogramma</button>
+      <button class="btn" id="exportPng">PNG</button>
+      <select id="pngSize" class="btn" aria-label="Dimensione PNG">
+        <option value="512">512 px</option>
+        <option value="1024" selected>1024 px</option>
+        <option value="2048">2048 px</option>
+        <option value="4096">4096 px</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="copyJson">Copia parametri (JSON)</button>
+      <button class="btn" id="resetBtn">Ripristina default</button>
+    </div>
+    <p class="hint">L'export SVG incorpora i font Open Sans, così il file si apre correttamente anche in Illustrator o nel browser senza font installati.</p>
+  </section>
+</aside>
+
+<script src="img/presets.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const STORE_KEY = 'terraterra-logo-v1';
+  const STORE_IMG = 'terraterra-logo-v1-img';
+  const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400';
+
+  // Tutti i valori sono in px del logo (= metà dei punti del file Illustrator).
+  const DEFAULTS = {
+    bg: '#f3eb1c',
+    ringColor: '#000000',
+    axesColor: '#000000',
+
+    text: 'TERRA * TERRA * ',
+    ringFont: 23,          // 46 pt / 2
+    ringDiameter: 50,      // 100 pt / 2 — circonferenza di riferimento
+    baselineShift: 6.5,    // la bozza Illustrator ha il testo allineato al discendente, non alla linea di base
+    rotationSec: 60,       // secondi per un giro completo (orario)
+
+    labelFont: 11,
+    axisLength: 10,
+    labelGap: 8,
+    strokeWidth: 0.5,
+    axesOffsetY: 2.5,
+    cavZ: 0.5,             // riduzione dell'asse Z in cavaliera
+    axesBlend: 'normal',   // modalità di fusione di assi ed etichette
+
+    hold: 2.5,
+    trans: 1.6,
+    useIso: true,
+    useCav: true,
+    useMono: true,
+
+    maskOn: false,
+    textMask: false,       // la scritta circolare mostra l'immagine
+    imagePreset: null,
+    maskDiameter: 50,
+    maskColor: '#ffffff',
+    imageZoom: 1,
+    imageX: 0,
+    imageY: 0,
+  };
+
+  const SCHEMA = [
+    { section: 'Colori' },
+    { swatches: true },
+    { key: 'bg', label: 'Fondo', type: 'color' },
+    { key: 'ringColor', label: 'Scritta circolare', type: 'color' },
+    { key: 'axesColor', label: 'Assi ed etichette', type: 'color' },
+
+    { section: 'Scritta circolare' },
+    { key: 'text', label: 'Testo', type: 'text' },
+    { key: 'ringFont', label: 'Corpo', type: 'range', min: 8, max: 36, step: 0.5, unit: 'px' },
+    { key: 'ringDiameter', label: 'Diametro della circonferenza', type: 'range', min: 30, max: 80, step: 0.5, unit: 'px' },
+    { key: 'baselineShift', label: 'Distanza linea di base dal cerchio', type: 'range', min: -10, max: 15, step: 0.25, unit: 'px' },
+    { key: 'rotationSec', label: 'Durata di un giro (orario)', type: 'range', min: 4, max: 240, step: 1, unit: 's' },
+
+    { section: 'Assi' },
+    { key: 'labelFont', label: 'Corpo etichette X Y Z', type: 'range', min: 4, max: 32, step: 0.5, unit: 'px' },
+    { key: 'axisLength', label: 'Lunghezza assi', type: 'range', min: 3, max: 25, step: 0.25, unit: 'px' },
+    { key: 'labelGap', label: 'Distanza centro etichette dalla punta', type: 'range', min: 0, max: 15, step: 0.25, unit: 'px' },
+    { key: 'strokeWidth', label: 'Spessore linea', type: 'range', min: 0.1, max: 2, step: 0.05, unit: 'px' },
+    { key: 'axesOffsetY', label: 'Spostamento verticale', type: 'range', min: -10, max: 10, step: 0.25, unit: 'px' },
+    { key: 'cavZ', label: 'Riduzione Z in cavaliera', type: 'range', min: 0.25, max: 1, step: 0.05, unit: '×' },
+
+    { section: 'Loop delle proiezioni' },
+    { key: 'hold', label: 'Pausa su ogni proiezione', type: 'range', min: 0, max: 10, step: 0.1, unit: 's' },
+    { key: 'trans', label: 'Durata transizione', type: 'range', min: 0.2, max: 6, step: 0.1, unit: 's' },
+    { key: 'useIso', label: 'Isometrica', type: 'check' },
+    { key: 'useCav', label: 'Cavaliera', type: 'check' },
+    { key: 'useMono', label: 'Monometrica', type: 'check' },
+
+    { section: 'Maschera immagine' },
+    { key: 'maskOn', label: 'Mostra immagine nel cerchio interno', type: 'check' },
+    { presets: true },
+    { key: 'axesBlend', label: 'Fusione di X Y Z con l\'immagine', type: 'select', options: [
+      ['normal', 'Normale'], ['multiply', 'Moltiplica'], ['screen', 'Scolora'], ['overlay', 'Sovrapponi'],
+      ['soft-light', 'Luce soffusa'], ['hard-light', 'Luce intensa'], ['color-dodge', 'Colore scherma'],
+      ['color-burn', 'Colore brucia'], ['difference', 'Differenza'], ['exclusion', 'Esclusione'],
+    ] },
+    { imageInput: true },
+    { key: 'textMask', label: "Anche la scritta fa da maschera all'immagine", type: 'check' },
+    { key: 'maskDiameter', label: 'Diametro maschera', type: 'range', min: 10, max: 80, step: 0.5, unit: 'px' },
+    { key: 'maskColor', label: 'Riempimento senza immagine', type: 'color' },
+    { key: 'imageZoom', label: 'Zoom immagine', type: 'range', min: 1, max: 5, step: 0.05, unit: '×' },
+    { key: 'imageX', label: 'Sposta immagine orizzontale', type: 'range', min: -30, max: 30, step: 0.25, unit: 'px' },
+    { key: 'imageY', label: 'Sposta immagine verticale', type: 'range', min: -30, max: 30, step: 0.25, unit: 'px' },
+  ];
+
+  const SWATCHES = [
+    { bg: '#f3eb1c', fg: '#000000' },
+    { bg: '#000000', fg: '#f3eb1c' },
+    { bg: '#ffffff', fg: '#000000' },
+    { bg: '#000000', fg: '#ffffff' },
+    { bg: '#2f4a3a', fg: '#e9e4d4' },
+    { bg: '#e9e4d4', fg: '#b4482b' },
+  ];
+
+  // ---------- stato ----------
+  let p = { ...DEFAULTS };
+  try { Object.assign(p, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); } catch (e) {}
+  let imageHref = null;
+  try { imageHref = localStorage.getItem(STORE_IMG); } catch (e) {}
+  const PRESETS = window.TERRATERRA_IMAGES || [];
+  const presetById = (id) => PRESETS.find((x) => x.id === id);
+  if (p.imagePreset && presetById(p.imagePreset)) imageHref = presetById(p.imagePreset).src;
+
+  const $ = (id) => document.getElementById(id);
+  const svg = $('logo');
+  const els = {
+    bg: $('bg'), ringPath: $('ringPath'), ringText: $('ringText'), ringTP: $('ringTextPath'),
+    ringGroup: $('ringGroup'), textClip: $('textClip'), measure: $('measure'), axes: $('axes'),
+    maskGroup: $('maskGroup'), maskCircle: $('maskCircle'), maskFill: $('maskFill'), maskImg: $('maskImg'),
+    lines: { x: $('ax-x'), y: $('ax-y'), z: $('ax-z') },
+    labels: { x: $('lb-x'), y: $('lb-y'), z: $('lb-z') },
+  };
+
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
+  }
+
+  // ---------- proiezioni ----------
+  // Ogni asse: [angolo in gradi (0 = destra, antiorario), fattore di lunghezza]
+  function projections() {
+    return {
+      iso:  { name: 'Isometrica',  x: [210, 1], y: [90, 1], z: [330, 1] },
+      cav:  { name: 'Cavaliera',   x: [180, 1], y: [90, 1], z: [315, p.cavZ] },
+      mono: { name: 'Monometrica', x: [225, 1], y: [90, 1], z: [315, 1] },
+    };
+  }
+  const AXES = ['x', 'y', 'z'];
+  const ease = (k) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const angDelta = (a, b) => ((b - a + 540) % 360) - 180;
+
+  function lerpState(a, b, k) {
+    const out = {};
+    for (const ax of AXES) {
+      out[ax] = [a[ax][0] + angDelta(a[ax][0], b[ax][0]) * k, a[ax][1] + (b[ax][1] - a[ax][1]) * k];
+    }
+    return out;
+  }
+
+  function activeList() {
+    const l = [];
+    if (p.useIso) l.push('iso');
+    if (p.useCav) l.push('cav');
+    if (p.useMono) l.push('mono');
+    return l.length ? l : ['iso'];
+  }
+
+  function timeline(t) {
+    const P = projections();
+    const list = activeList();
+    if (list.length === 1) return { state: P[list[0]], label: P[list[0]].name };
+    const seg = p.hold + p.trans;
+    const total = seg * list.length;
+    const tt = ((t % total) + total) % total;
+    const i = Math.floor(tt / seg);
+    const local = tt - i * seg;
+    const a = P[list[i]], b = P[list[(i + 1) % list.length]];
+    if (local < p.hold) return { state: a, label: a.name };
+    const k = ease((local - p.hold) / p.trans);
+    return { state: lerpState(a, b, k), label: `${a.name} → ${b.name}` };
+  }
+
+  // ---------- disegno ----------
+  function layoutRing() {
+    const r = p.ringDiameter / 2 + p.baselineShift;
+    // cerchio percorso in senso orario a partire dall'alto: le lettere guardano verso l'esterno
+    els.ringPath.setAttribute('d', `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`);
+    const txt = (p.text || ' ').replace(/ /g, ' ');
+    els.measure.setAttribute('font-size', p.ringFont);
+    els.measure.textContent = txt;
+    const natural = els.measure.getComputedTextLength();
+    const C = 2 * Math.PI * r;
+    // distribuisce il testo esattamente su tutta la circonferenza (loop senza giunture)
+    const ls = (C - natural) / Math.max(1, txt.length) - 0.0001;
+    els.ringText.setAttribute('font-size', p.ringFont);
+    els.ringText.setAttribute('letter-spacing', ls.toFixed(4));
+    els.ringText.style.letterSpacing = ls.toFixed(4) + 'px';
+    els.ringTP.textContent = txt;
+  }
+
+  function applyStatic() {
+    els.bg.setAttribute('fill', p.bg);
+    els.ringText.setAttribute('fill', p.ringColor);
+    els.axes.setAttribute('stroke', 'none');
+    for (const ax of AXES) {
+      els.lines[ax].setAttribute('stroke', p.axesColor);
+      els.lines[ax].setAttribute('stroke-width', p.strokeWidth);
+      els.labels[ax].setAttribute('fill', p.axesColor);
+      els.labels[ax].setAttribute('font-size', p.labelFont);
+    }
+    els.axes.setAttribute('transform', `translate(0 ${p.axesOffsetY})`);
+    // la fusione vale solo quando c'è un'immagine visibile sotto gli assi
+    const imageVisible = !!(imageHref && (p.maskOn || p.textMask));
+    els.axes.style.mixBlendMode = imageVisible ? (p.axesBlend || 'normal') : 'normal';
+    updatePresetUI();
+
+    const R = p.maskDiameter / 2;
+    els.maskCircle.setAttribute('r', R);
+    // con la scritta-maschera l'immagine è una sola, grande quanto tutto il logo,
+    // e si vede attraverso il cerchio interno e le lettere (che ruotano sopra l'immagine ferma)
+    const textMask = !!(p.textMask && imageHref);
+    els.maskCircle.style.display = p.maskOn ? '' : 'none';
+    els.textClip.style.display = textMask ? '' : 'none';
+    els.ringGroup.style.display = textMask ? 'none' : '';
+    els.maskGroup.style.display = (p.maskOn || textMask) ? '' : 'none';
+    els.maskFill.setAttribute('fill', p.maskColor);
+    if (imageHref) {
+      const s = (textMask ? 100 : R * 2) * p.imageZoom;
+      els.maskImg.setAttribute('href', imageHref);
+      els.maskImg.setAttribute('x', -s / 2 + p.imageX);
+      els.maskImg.setAttribute('y', -s / 2 + p.imageY);
+      els.maskImg.setAttribute('width', s);
+      els.maskImg.setAttribute('height', s);
+      els.maskImg.style.display = '';
+    } else {
+      els.maskImg.removeAttribute('href');
+      els.maskImg.style.display = 'none';
+    }
+    layoutRing();
+  }
+
+  function drawAxes(state) {
+    for (const ax of AXES) {
+      const [ang, len] = state[ax];
+      const r = ang * Math.PI / 180;
+      const dx = Math.cos(r), dy = -Math.sin(r);
+      const L = p.axisLength * len;
+      els.lines[ax].setAttribute('x2', (dx * L).toFixed(3));
+      els.lines[ax].setAttribute('y2', (dy * L).toFixed(3));
+      els.labels[ax].setAttribute('x', (dx * (L + p.labelGap)).toFixed(3));
+      els.labels[ax].setAttribute('y', (dy * (L + p.labelGap)).toFixed(3));
+    }
+  }
+
+  // ---------- animazione ----------
+  let playing = true;
+  let mode = 'loop';
+  let t = 0;
+  let ringAngle = 0;
+  let last = performance.now();
+  let blend = 10;
+  let cur = projections().iso;
+  const statusEl = $('status');
+
+  function approach(a, b, dt, rate) {
+    const k = 1 - Math.exp(-dt * rate);
+    return lerpState(a, b, k);
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (playing) {
+      t += dt;
+      ringAngle = (ringAngle + 360 * dt / Math.max(0.5, p.rotationSec)) % 360;
+    }
+    // la rotazione sta sul <text>, così la copia usata come maschera ruota insieme
+    els.ringText.setAttribute('transform', `rotate(${ringAngle.toFixed(3)})`);
+
+    let target, label;
+    if (mode === 'loop') {
+      ({ state: target, label } = timeline(t));
+    } else {
+      target = projections()[mode];
+      label = target.name + ' (fissa)';
+    }
+    blend += dt;
+    cur = (mode !== 'loop' || blend < 0.9) ? approach(cur, target, dt, 7) : target;
+    drawAxes(cur);
+    if (statusEl.textContent !== label) statusEl.textContent = label;
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- pannello ----------
+  const controls = $('controls');
+  const inputs = {};
+
+  function fmt(v, s) {
+    const dec = (String(s.step).split('.')[1] || '').length;
+    return Number(v).toFixed(dec) + (s.unit ? ' ' + s.unit : '');
+  }
+
+  function buildPanel() {
+    let section = null;
+    for (const s of SCHEMA) {
+      if (s.section) {
+        section = document.createElement('section');
+        const h = document.createElement('h2');
+        h.textContent = s.section;
+        section.append(h);
+        controls.append(section);
+        continue;
+      }
+      if (s.swatches) {
+        const wrap = document.createElement('div');
+        wrap.className = 'swatches';
+        for (const sw of SWATCHES) {
+          const b = document.createElement('button');
+          b.className = 'swatch';
+          b.style.background = sw.bg;
+          b.style.color = sw.fg;
+          b.textContent = '*';
+          b.title = `${sw.bg} / ${sw.fg}`;
+          b.onclick = () => {
+            p.bg = sw.bg; p.ringColor = sw.fg; p.axesColor = sw.fg;
+            syncInputs(); applyStatic(); save();
+          };
+          wrap.append(b);
+        }
+        section.append(wrap);
+        continue;
+      }
+      if (s.presets) {
+        const wrap = document.createElement('div');
+        wrap.className = 'presets';
+        const none = document.createElement('button');
+        none.className = 'preset none';
+        none.textContent = 'Nessuna';
+        none.dataset.id = '';
+        none.onclick = () => choosePreset(null);
+        wrap.append(none);
+        for (const im of PRESETS) {
+          const b = document.createElement('button');
+          b.className = 'preset';
+          b.dataset.id = im.id;
+          b.title = im.name;
+          b.style.backgroundImage = `url(${im.src})`;
+          b.onclick = () => choosePreset(im.id);
+          wrap.append(b);
+        }
+        section.append(wrap);
+        const credit = document.createElement('p');
+        credit.className = 'hint';
+        credit.id = 'presetCredit';
+        section.append(credit);
+        continue;
+      }
+      if (s.imageInput) {
+        const wrap = document.createElement('div');
+        wrap.className = 'btns';
+        const lbl = document.createElement('label');
+        lbl.className = 'btn';
+        lbl.textContent = 'Carica immagine…';
+        const file = document.createElement('input');
+        file.type = 'file';
+        file.accept = 'image/*';
+        lbl.append(file);
+        file.onchange = () => {
+          const f = file.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            imageHref = reader.result;
+            try { localStorage.setItem(STORE_IMG, imageHref); } catch (e) { /* immagine troppo grande per lo storage */ }
+            p.maskOn = true;
+            p.imagePreset = null;
+            syncInputs(); applyStatic(); save();
+          };
+          reader.readAsDataURL(f);
+          file.value = '';
+        };
+        const rm = document.createElement('button');
+        rm.className = 'btn';
+        rm.textContent = 'Rimuovi';
+        rm.onclick = () => {
+          choosePreset(null);
+        };
+        wrap.append(lbl, rm);
+        section.append(wrap);
+        const hint = document.createElement('p');
+        hint.className = 'hint';
+        hint.textContent = "L'immagine resta ferma dentro la maschera; gli assi stanno sopra.";
+        section.append(hint);
+        continue;
+      }
+
+      const row = document.createElement('label');
+      row.className = 'row' + (s.type === 'check' ? ' check' : '');
+      const name = document.createElement('span');
+      name.textContent = s.label;
+      let input, out;
+
+      if (s.type === 'range') {
+        input = document.createElement('input');
+        input.type = 'range';
+        input.min = s.min; input.max = s.max; input.step = s.step;
+        out = document.createElement('output');
+        row.append(name, out, input);
+        input.oninput = () => { p[s.key] = parseFloat(input.value); out.textContent = fmt(input.value, s); applyStatic(); save(); };
+      } else if (s.type === 'select') {
+        input = document.createElement('select');
+        input.className = 'btn';
+        for (const [v, t] of s.options) {
+          const o = document.createElement('option');
+          o.value = v; o.textContent = t;
+          input.append(o);
+        }
+        row.append(name, input);
+        input.onchange = () => { p[s.key] = input.value; applyStatic(); save(); };
+      } else if (s.type === 'color') {
+        input = document.createElement('input');
+        input.type = 'color';
+        row.append(name, input);
+        input.oninput = () => { p[s.key] = input.value; applyStatic(); save(); };
+      } else if (s.type === 'text') {
+        input = document.createElement('input');
+        input.type = 'text';
+        row.append(name, input);
+        input.oninput = () => { p[s.key] = input.value; applyStatic(); save(); };
+      } else if (s.type === 'check') {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        row.append(input, name);
+        input.onchange = () => { p[s.key] = input.checked; applyStatic(); save(); };
+      }
+      inputs[s.key] = { input, out, s };
+      section.append(row);
+    }
+  }
+
+  function choosePreset(id) {
+    const im = id ? presetById(id) : null;
+    p.imagePreset = im ? im.id : null;
+    imageHref = im ? im.src : null;
+    try { localStorage.removeItem(STORE_IMG); } catch (e) {}
+    if (im) p.maskOn = true;
+    syncInputs(); applyStatic(); save();
+  }
+
+  function updatePresetUI() {
+    document.querySelectorAll('.preset').forEach((b) => {
+      const active = imageHref ? b.dataset.id === (p.imagePreset || '__custom') : b.dataset.id === '';
+      b.setAttribute('aria-pressed', String(active));
+    });
+    const c = document.getElementById('presetCredit');
+    if (c) {
+      const im = p.imagePreset && presetById(p.imagePreset);
+      c.textContent = im ? `${im.name}: ${im.credit} (Wikimedia Commons)`
+        : imageHref ? 'Immagine caricata dal computer.' : 'Scegli un\'immagine o caricane una tua.';
+    }
+  }
+
+  function syncInputs() {
+    for (const [key, { input, out, s }] of Object.entries(inputs)) {
+      if (s.type === 'check') input.checked = !!p[key];
+      else input.value = p[key];
+      if (out) out.textContent = fmt(p[key], s);
+    }
+  }
+
+  // ---------- trasporto ----------
+  const playBtn = $('playBtn');
+  playBtn.onclick = () => {
+    playing = !playing;
+    playBtn.textContent = playing ? '❚❚ Pausa' : '▶ Play';
+    playBtn.setAttribute('aria-pressed', String(!playing));
+  };
+  document.querySelectorAll('.mode').forEach((b) => {
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      blend = 0;
+      document.querySelectorAll('.mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    };
+  });
+
+  // ---------- export ----------
+  let fontCache = null;
+  async function embeddedFontCSS() {
+    if (fontCache !== null) return fontCache;
+    try {
+      const css = await (await fetch(FONT_CSS_URL)).text();
+      const blocks = css.match(/\/\* latin \*\/\s*@font-face\s*\{[^}]*\}/g) || [];
+      let out = '';
+      for (const block of blocks) {
+        const m = block.match(/url\((https:[^)]+)\)/);
+        if (!m) continue;
+        const buf = new Uint8Array(await (await fetch(m[1])).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+        out += block.replace(m[1], 'data:font/woff2;base64,' + btoa(bin)) + '\n';
+      }
+      fontCache = out;
+    } catch (e) {
+      console.warn('Font non incorporati:', e);
+      fontCache = '';
+    }
+    return fontCache;
+  }
+
+  async function svgString(size) {
+    const clone = svg.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.setAttribute('width', size);
+    clone.setAttribute('height', size);
+    clone.querySelector('[data-measure]').remove();
+    const css = await embeddedFontCSS();
+    if (css) {
+      const style = document.createElementNS(NS, 'style');
+      style.textContent = css;
+      clone.querySelector('defs').prepend(style);
+    }
+    if (els.maskGroup.style.display === 'none') clone.querySelector('#maskGroup').remove();
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+  }
+
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+  $('exportSvg').onclick = async () => {
+    const s = await svgString(100);
+    download(new Blob([s], { type: 'image/svg+xml' }), `terraterra-logo-${stamp()}.svg`);
+  };
+
+  async function renderPng(size) {
+    const s = await svgString(size);
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    await img.decode();
+    await new Promise((r) => setTimeout(r, 150)); // lascia il tempo ai font incorporati
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    c.getContext('2d').drawImage(img, 0, 0, size, size);
+    return c;
+  }
+  $('exportPng').onclick = async () => {
+    const size = parseInt($('pngSize').value, 10);
+    const c = await renderPng(size);
+    c.toBlob((b) => download(b, `terraterra-logo-${size}-${stamp()}.png`), 'image/png');
+  };
+
+  $('copyJson').onclick = async () => {
+    const json = JSON.stringify(p, null, 2);
+    try { await navigator.clipboard.writeText(json); $('copyJson').textContent = 'Copiato ✓'; }
+    catch (e) { prompt('Parametri:', json); }
+    setTimeout(() => { $('copyJson').textContent = 'Copia parametri (JSON)'; }, 1500);
+  };
+  $('resetBtn').onclick = () => {
+    p = { ...DEFAULTS };
+    syncInputs(); applyStatic(); save();
+  };
+
+  // per debug / test dalla console
+  window.terraterra = { params: () => p, renderPng, svgString };
+
+  // ---------- avvio ----------
+  buildPanel();
+  syncInputs();
+  applyStatic();
+  requestAnimationFrame(frame);
+  // rimisura il testo quando i font sono caricati
+  Promise.all([
+    document.fonts.load('400 23px "Open Sans"'),
+    document.fonts.load('300 16px "Open Sans"'),
+  ]).then(() => document.fonts.ready).then(applyStatic);
+})();
+</script>
+</body>
+</html>
