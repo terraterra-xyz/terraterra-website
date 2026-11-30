@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Terra Terra — logo dinamico</title>
+<title>Terra Terra logo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
@@ -17,14 +17,16 @@
     --field: #f4f3f0;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --ui-bg: #161615;
-      --panel: #1f1f1e;
-      --ink: #eeede8;
-      --muted: #9a9993;
-      --line: #33332f;
-      --field: #2a2a28;
+    :root:not([data-theme="light"]) {
+      --ui-bg: #161615; --panel: #1f1f1e; --ink: #eeede8;
+      --muted: #9a9993; --line: #33332f; --field: #2a2a28;
+      color-scheme: dark;
     }
+  }
+  :root[data-theme="dark"] {
+    --ui-bg: #161615; --panel: #1f1f1e; --ink: #eeede8;
+    --muted: #9a9993; --line: #33332f; --field: #2a2a28;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -182,6 +184,8 @@
     <defs>
       <path id="ringPath" d="" fill="none"/>
       <clipPath id="maskClip"><circle id="maskCircle" cx="0" cy="0" r="17.5"/><use id="textClip" href="#ringText"/></clipPath>
+      <!-- maschera di luminanza: copia bianca del simbolo (assi o dodecaedro), rigenerata a ogni fotogramma -->
+      <mask id="symMask" maskUnits="userSpaceOnUse" x="-50" y="-50" width="100" height="100"><g id="symMaskContent"/></mask>
     </defs>
     <g id="content">
       <rect id="bg" x="-50" y="-50" width="100" height="100"/>
@@ -189,6 +193,7 @@
         <rect id="maskFill" x="-50" y="-50" width="100" height="100"/>
         <image id="maskImg" preserveAspectRatio="xMidYMid slice"/>
       </g>
+      <circle id="circleCover" cx="0" cy="0" r="17.5"/>
       <g id="ringGroup">
         <text id="ringText" font-family="'Open Sans', sans-serif" font-weight="400">
           <textPath id="ringTextPath" href="#ringPath" startOffset="0"></textPath>
@@ -201,6 +206,14 @@
         <text id="lb-x" dy="0.357em">X</text>
         <text id="lb-y" dy="0.357em">Y</text>
         <text id="lb-z" dy="0.357em">Z</text>
+      </g>
+      <g id="dodeca" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path id="dodecaFaces"/>
+        <path id="dodecaBack"/>
+        <path id="dodecaFront"/>
+      </g>
+      <g id="symImgGroup" mask="url(#symMask)">
+        <image id="symImg" preserveAspectRatio="xMidYMid slice"/>
       </g>
     </g>
     <!-- solo per misurare la lunghezza naturale del testo -->
@@ -243,9 +256,11 @@
       </select>
     </div>
     <div class="btns">
+      <button class="btn" id="copyLink">Copia link con queste impostazioni</button>
       <button class="btn" id="copyJson">Copia parametri (JSON)</button>
       <button class="btn" id="resetBtn">Ripristina default</button>
     </div>
+    <p class="hint" id="linkHint">Le opzioni scelte sono salvate nell'indirizzo della pagina: chi apre il link vede lo stesso logo (tranne le immagini caricate dal computer).</p>
     <p class="hint">L'export SVG incorpora i font Open Sans, così il file si apre correttamente anche in Illustrator o nel browser senza font installati.</p>
   </section>
 </aside>
@@ -276,6 +291,12 @@
     strokeWidth: 0.5,
     axesOffsetY: 2.5,
     cavZ: 0.5,             // riduzione dell'asse Z in cavaliera
+    symbol: 'axes',        // 'axes' oppure 'dodeca'
+    dodecaSize: 13,        // raggio proiettato in px
+    dodecaSec: 20,         // secondi per un giro completo
+    dodecaTilt: 20,        // inclinazione prima della rotazione (gradi)
+    dodecaStyle: 'negative', // negative: facce piene nel colore principale, spigoli color fondo
+    dodecaHidden: 'hide',  // spigoli nascosti: hide | dashed | show
     axesBlend: 'normal',   // modalità di fusione di assi ed etichette
 
     hold: 2.5,
@@ -286,6 +307,7 @@
 
     maskOn: false,
     textMask: false,       // la scritta circolare mostra l'immagine
+    symbolMask: false,     // il simbolo centrale (assi o dodecaedro) mostra l'immagine
     imagePreset: null,
     maskDiameter: 50,
     maskColor: '#ffffff',
@@ -308,13 +330,19 @@
     { key: 'baselineShift', label: 'Distanza linea di base dal cerchio', type: 'range', min: -10, max: 15, step: 0.25, unit: 'px' },
     { key: 'rotationSec', label: 'Durata di un giro (orario)', type: 'range', min: 4, max: 240, step: 1, unit: 's' },
 
-    { section: 'Assi' },
-    { key: 'labelFont', label: 'Corpo etichette X Y Z', type: 'range', min: 4, max: 32, step: 0.5, unit: 'px' },
-    { key: 'axisLength', label: 'Lunghezza assi', type: 'range', min: 3, max: 25, step: 0.25, unit: 'px' },
-    { key: 'labelGap', label: 'Distanza centro etichette dalla punta', type: 'range', min: 0, max: 15, step: 0.25, unit: 'px' },
+    { section: 'Simbolo centrale' },
+    { key: 'symbol', label: 'Simbolo', type: 'select', options: [['axes', 'Assi X Y Z'], ['dodeca', 'Dodecaedro (isometrica)']] },
+    { key: 'dodecaSize', label: 'Dodecaedro: dimensione', type: 'range', min: 4, max: 30, step: 0.25, unit: 'px', only: 'dodeca' },
+    { key: 'dodecaSec', label: 'Dodecaedro: durata di un giro', type: 'range', min: 3, max: 120, step: 1, unit: 's', only: 'dodeca' },
+    { key: 'dodecaTilt', label: 'Dodecaedro: inclinazione', type: 'range', min: 0, max: 90, step: 1, unit: '°', only: 'dodeca' },
+    { key: 'dodecaStyle', label: 'Stile dodecaedro', type: 'select', options: [['negative', 'Negativo (facce piene)'], ['wire', 'Fil di ferro']], only: 'dodeca' },
+    { key: 'dodecaHidden', label: 'Spigoli nascosti', type: 'select', options: [['hide', 'Nascosti'], ['dashed', 'Tratteggiati'], ['show', 'Visibili']], only: 'dodeca' },
+    { key: 'labelFont', label: 'Corpo etichette X Y Z', type: 'range', min: 4, max: 32, step: 0.5, unit: 'px' , only: 'axes' },
+    { key: 'axisLength', label: 'Lunghezza assi', type: 'range', min: 3, max: 25, step: 0.25, unit: 'px' , only: 'axes' },
+    { key: 'labelGap', label: 'Distanza centro etichette dalla punta', type: 'range', min: 0, max: 15, step: 0.25, unit: 'px' , only: 'axes' },
     { key: 'strokeWidth', label: 'Spessore linea', type: 'range', min: 0.1, max: 2, step: 0.05, unit: 'px' },
-    { key: 'axesOffsetY', label: 'Spostamento verticale', type: 'range', min: -10, max: 10, step: 0.25, unit: 'px' },
-    { key: 'cavZ', label: 'Riduzione Z in cavaliera', type: 'range', min: 0.25, max: 1, step: 0.05, unit: '×' },
+    { key: 'axesOffsetY', label: 'Spostamento verticale', type: 'range', min: -10, max: 10, step: 0.25, unit: 'px' , only: 'axes' },
+    { key: 'cavZ', label: 'Riduzione Z in cavaliera', type: 'range', min: 0.25, max: 1, step: 0.05, unit: '×' , only: 'axes' },
 
     { section: 'Loop delle proiezioni' },
     { key: 'hold', label: 'Pausa su ogni proiezione', type: 'range', min: 0, max: 10, step: 0.1, unit: 's' },
@@ -333,6 +361,7 @@
     ] },
     { imageInput: true },
     { key: 'textMask', label: "Anche la scritta fa da maschera all'immagine", type: 'check' },
+    { key: 'symbolMask', label: "Il simbolo (assi o dodecaedro) fa da maschera all'immagine", type: 'check' },
     { key: 'maskDiameter', label: 'Diametro maschera', type: 'range', min: 10, max: 80, step: 0.5, unit: 'px' },
     { key: 'maskColor', label: 'Riempimento senza immagine', type: 'color' },
     { key: 'imageZoom', label: 'Zoom immagine', type: 'range', min: 1, max: 5, step: 0.05, unit: '×' },
@@ -362,15 +391,82 @@
   const svg = $('logo');
   const els = {
     bg: $('bg'), ringPath: $('ringPath'), ringText: $('ringText'), ringTP: $('ringTextPath'),
-    ringGroup: $('ringGroup'), textClip: $('textClip'), measure: $('measure'), axes: $('axes'),
-    maskGroup: $('maskGroup'), maskCircle: $('maskCircle'), maskFill: $('maskFill'), maskImg: $('maskImg'),
+    ringGroup: $('ringGroup'), dodecaFaces: $('dodecaFaces'), dodeca: $('dodeca'), dodecaFront: $('dodecaFront'), dodecaBack: $('dodecaBack'), textClip: $('textClip'), measure: $('measure'), axes: $('axes'),
+    maskGroup: $('maskGroup'), circleCover: $('circleCover'), symMaskContent: $('symMaskContent'), symImgGroup: $('symImgGroup'), symImg: $('symImg'), maskCircle: $('maskCircle'), maskFill: $('maskFill'), maskImg: $('maskImg'),
     lines: { x: $('ax-x'), y: $('ax-y'), z: $('ax-z') },
     labels: { x: $('lb-x'), y: $('lb-y'), z: $('lb-z') },
   };
 
   function save() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
+    scheduleHash();
   }
+
+  // ---------- impostazioni nell'URL ----------
+  // Le opzioni diverse dai default finiscono nell'hash dell'indirizzo (#tt…), compresse e scritte
+  // solo con lettere e cifre: così il link si può copiare e condividere, anche da claude.ai.
+  async function streamBytes(bytes, stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+  async function encodeState() {
+    const diff = {};
+    for (const k of Object.keys(DEFAULTS)) {
+      if (JSON.stringify(p[k]) !== JSON.stringify(DEFAULTS[k])) diff[k] = p[k];
+    }
+    if (!Object.keys(diff).length) return '';
+    let bytes = new TextEncoder().encode(JSON.stringify(diff));
+    let tag = 'r';
+    if (window.CompressionStream) {
+      try { bytes = await streamBytes(bytes, new CompressionStream('deflate-raw')); tag = 'z'; } catch (e) {}
+    }
+    let n = 1n; // 1 iniziale come sentinella, per non perdere gli zeri in testa
+    for (const b of bytes) n = (n << 8n) | BigInt(b);
+    return 'tt' + tag + n.toString(36);
+  }
+  async function decodeState(hash) {
+    const m = /^tt([rz])([0-9a-z]+)$/.exec(hash);
+    if (!m) return null;
+    let n = 0n;
+    for (const ch of m[2]) n = n * 36n + BigInt(parseInt(ch, 36));
+    const out = [];
+    while (n > 1n) { out.push(Number(n & 255n)); n >>= 8n; }
+    let bytes = new Uint8Array(out.reverse());
+    if (m[1] === 'z') bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw'));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    const clean = {};
+    for (const k of Object.keys(DEFAULTS)) {
+      if (!(k in data)) continue;
+      if (k === 'imagePreset' || typeof data[k] === typeof DEFAULTS[k]) clean[k] = data[k];
+    }
+    return clean;
+  }
+  let hashTimer = null;
+  let lastHash = null;
+  function scheduleHash() {
+    clearTimeout(hashTimer);
+    hashTimer = setTimeout(async () => {
+      try {
+        const h = await encodeState();
+        lastHash = h;
+        if (location.hash.slice(1) !== h) location.replace('#' + h);
+      } catch (e) { console.warn('Hash non aggiornato:', e); }
+    }, 350);
+  }
+  async function loadFromHash() {
+    const h = location.hash.slice(1);
+    if (!h || h === lastHash) return;
+    try {
+      const data = await decodeState(h);
+      if (!data) return;
+      lastHash = h;
+      p = { ...DEFAULTS, ...data };
+      const im = p.imagePreset && presetById(p.imagePreset);
+      imageHref = im ? im.src : null; // un'immagine caricata dal computer non viaggia nel link
+      syncInputs(); applyStatic();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch (e) {}
+    } catch (e) { console.warn('Impostazioni nel link non leggibili:', e); }
+  }
+  window.addEventListener('hashchange', loadFromHash);
 
   // ---------- proiezioni ----------
   // Ogni asse: [angolo in gradi (0 = destra, antiorario), fattore di lunghezza]
@@ -446,8 +542,30 @@
     }
     els.axes.setAttribute('transform', `translate(0 ${p.axesOffsetY})`);
     // la fusione vale solo quando c'è un'immagine visibile sotto gli assi
-    const imageVisible = !!(imageHref && (p.maskOn || p.textMask));
+    const imageVisible = !!(imageHref && (p.maskOn || p.textMask || p.symbolMask));
     els.axes.style.mixBlendMode = imageVisible ? (p.axesBlend || 'normal') : 'normal';
+    const isDodeca = p.symbol === 'dodeca';
+    const symbolMask = !!(p.symbolMask && imageHref);
+    els.axes.style.display = (isDodeca || symbolMask) ? 'none' : '';
+    els.dodeca.style.display = (isDodeca && !symbolMask) ? '' : 'none';
+    els.symImgGroup.style.display = symbolMask ? '' : 'none';
+    // con il simbolo-maschera il cerchio interno non si usa
+    els.circleCover.style.display = 'none';
+    els.circleCover.setAttribute('r', p.maskDiameter / 2);
+    els.circleCover.setAttribute('fill', p.maskColor);
+    els.dodeca.style.mixBlendMode = els.axes.style.mixBlendMode;
+    els.dodeca.setAttribute('stroke', p.axesColor);
+    els.dodeca.setAttribute('stroke-width', p.strokeWidth);
+    const neg = p.dodecaStyle === 'negative';
+    els.dodecaFaces.style.display = neg ? '' : 'none';
+    els.dodecaFaces.setAttribute('fill', p.axesColor);
+    els.dodecaFaces.setAttribute('stroke', p.bg);
+    els.dodecaFront.style.display = neg ? 'none' : '';
+    els.dodecaBack.style.display = (neg || p.dodecaHidden === 'hide') ? 'none' : '';
+    els.dodecaBack.setAttribute('stroke-dasharray', p.dodecaHidden === 'dashed' ? `${p.strokeWidth * 2} ${p.strokeWidth * 2}` : 'none');
+    document.querySelectorAll('[data-only]').forEach((r) => { r.style.display = r.dataset.only === p.symbol ? '' : 'none'; });
+    document.querySelectorAll('.mode').forEach((b) => { b.style.display = isDodeca ? 'none' : ''; });
+    if (inputs.dodecaHidden && neg) inputs.dodecaHidden.input.closest('.row').style.display = 'none';
     updatePresetUI();
 
     const R = p.maskDiameter / 2;
@@ -455,18 +573,21 @@
     // con la scritta-maschera l'immagine è una sola, grande quanto tutto il logo,
     // e si vede attraverso il cerchio interno e le lettere (che ruotano sopra l'immagine ferma)
     const textMask = !!(p.textMask && imageHref);
-    els.maskCircle.style.display = p.maskOn ? '' : 'none';
+    const circleOn = p.maskOn && !p.symbolMask;
+    els.maskCircle.style.display = circleOn ? '' : 'none';
     els.textClip.style.display = textMask ? '' : 'none';
     els.ringGroup.style.display = textMask ? 'none' : '';
-    els.maskGroup.style.display = (p.maskOn || textMask) ? '' : 'none';
+    els.maskGroup.style.display = (circleOn || textMask) ? '' : 'none';
     els.maskFill.setAttribute('fill', p.maskColor);
     if (imageHref) {
-      const s = (textMask ? 100 : R * 2) * p.imageZoom;
-      els.maskImg.setAttribute('href', imageHref);
-      els.maskImg.setAttribute('x', -s / 2 + p.imageX);
-      els.maskImg.setAttribute('y', -s / 2 + p.imageY);
-      els.maskImg.setAttribute('width', s);
-      els.maskImg.setAttribute('height', s);
+      const s = ((textMask || p.symbolMask) ? 100 : R * 2) * p.imageZoom;
+      for (const img of [els.maskImg, els.symImg]) {
+        img.setAttribute('href', imageHref);
+        img.setAttribute('x', -s / 2 + p.imageX);
+        img.setAttribute('y', -s / 2 + p.imageY);
+        img.setAttribute('width', s);
+        img.setAttribute('height', s);
+      }
       els.maskImg.style.display = '';
     } else {
       els.maskImg.removeAttribute('href');
@@ -486,6 +607,99 @@
       els.labels[ax].setAttribute('x', (dx * (L + p.labelGap)).toFixed(3));
       els.labels[ax].setAttribute('y', (dy * (L + p.labelGap)).toFixed(3));
     }
+  }
+
+  // ---------- dodecaedro ----------
+  const PHI = (1 + Math.sqrt(5)) / 2, IPHI = 1 / PHI;
+  const DV = [];
+  for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) DV.push([a, b, c]);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    DV.push([0, a * IPHI, b * PHI], [a * IPHI, b * PHI, 0], [a * PHI, 0, b * IPHI]);
+  }
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const DE = [];
+  for (let i = 0; i < DV.length; i++) for (let j = i + 1; j < DV.length; j++) {
+    const d = Math.hypot(DV[i][0] - DV[j][0], DV[i][1] - DV[j][1], DV[i][2] - DV[j][2]);
+    if (Math.abs(d - 2 * IPHI) < 1e-6) DE.push([i, j]);
+  }
+  // facce: tra le direzioni (0, ±1, ±φ) permutate tengo quelle su cui giacciono esattamente 5 vertici
+  const DF = [];
+  {
+    const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+    const seen = new Set();
+    for (const pm of perms) for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      const base = [0, a, b * PHI];
+      const n = [base[pm[0]], base[pm[1]], base[pm[2]]];
+      const key = n.map((x) => x.toFixed(3)).join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const dots = DV.map((v) => dot(v, n));
+      const mx = Math.max(...dots);
+      const verts = dots.map((d, i) => (Math.abs(d - mx) < 1e-6 ? i : -1)).filter((i) => i >= 0);
+      if (verts.length === 5) {
+        // ordina i vertici attorno al centro della faccia, per disegnarla come poligono
+        const c = [0, 1, 2].map((a) => verts.reduce((acc, i) => acc + DV[i][a], 0) / 5);
+        const u = DV[verts[0]].map((x, a) => x - c[a]);
+        const w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+        const order = verts.slice().sort((i, j) => {
+          const di = DV[i].map((x, a) => x - c[a]), dj = DV[j].map((x, a) => x - c[a]);
+          return Math.atan2(dot(di, w), dot(di, u)) - Math.atan2(dot(dj, w), dot(dj, u));
+        });
+        DF.push({ n, verts: new Set(verts), order });
+      }
+    }
+  }
+  const edgeFaces = DE.map(([i, j]) => DF.map((f, k) => (f.verts.has(i) && f.verts.has(j) ? k : -1)).filter((k) => k >= 0));
+
+  let dodecaAngle = 0;
+  function drawDodeca() {
+    const tl = p.dodecaTilt * Math.PI / 180, th = dodecaAngle * Math.PI / 180;
+    const ct = Math.cos(tl), st = Math.sin(tl), co = Math.cos(th), so = Math.sin(th);
+    const rot = ([x, y, z]) => {
+      const y1 = y * ct - z * st, z1 = y * st + z * ct;      // inclinazione attorno a X
+      return [x * co + z1 * so, y1, -x * so + z1 * co];       // rotazione attorno all'asse verticale
+    };
+    const k = p.dodecaSize / Math.sqrt(3);
+    const C30 = Math.cos(Math.PI / 6);
+    // proiezione isometrica: X verso il basso a sinistra, Z verso il basso a destra, Y in alto
+    const P = DV.map((v) => {
+      const [x, y, z] = rot(v);
+      return [(-x + z) * C30 * k, ((x + z) * 0.5 - y) * k];
+    });
+    const front = DF.map((f) => dot(rot(f.n), [1, 1, 1]) > 0);
+    let df = '', db = '';
+    DE.forEach(([i, j], e) => {
+      const seg = `M${P[i][0].toFixed(3)} ${P[i][1].toFixed(3)}L${P[j][0].toFixed(3)} ${P[j][1].toFixed(3)}`;
+      if (edgeFaces[e].some((fi) => front[fi])) df += seg; else db += seg;
+    });
+    let faces = '';
+    DF.forEach((f, fi) => {
+      if (!front[fi]) return;
+      faces += 'M' + f.order.map((i) => `${P[i][0].toFixed(3)} ${P[i][1].toFixed(3)}`).join('L') + 'Z';
+    });
+    els.dodecaFaces.setAttribute('d', faces);
+    els.dodecaFront.setAttribute('d', df);
+    els.dodecaBack.setAttribute('d', db);
+  }
+
+  // copia bianca del simbolo visibile, usata come maschera dell'immagine
+  function updateSymbolMask() {
+    const src = p.symbol === 'dodeca' ? els.dodeca : els.axes;
+    const c = src.cloneNode(true);
+    c.removeAttribute('id');
+    c.style.display = '';
+    c.style.mixBlendMode = '';
+    c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    if (p.symbol === 'dodeca') {
+      c.setAttribute('stroke', '#fff');
+      const [faces] = c.children;
+      faces.setAttribute('fill', '#fff');
+      faces.setAttribute('stroke', '#000'); // gli spigoli restano "buchi" nel negativo
+    } else {
+      c.querySelectorAll('line').forEach((n) => n.setAttribute('stroke', '#fff'));
+      c.querySelectorAll('text').forEach((n) => n.setAttribute('fill', '#fff'));
+    }
+    els.symMaskContent.replaceChildren(c);
   }
 
   // ---------- animazione ----------
@@ -509,6 +723,7 @@
     if (playing) {
       t += dt;
       ringAngle = (ringAngle + 360 * dt / Math.max(0.5, p.rotationSec)) % 360;
+      dodecaAngle = (dodecaAngle + 360 * dt / Math.max(0.5, p.dodecaSec)) % 360;
     }
     // la rotazione sta sul <text>, così la copia usata come maschera ruota insieme
     els.ringText.setAttribute('transform', `rotate(${ringAngle.toFixed(3)})`);
@@ -523,6 +738,11 @@
     blend += dt;
     cur = (mode !== 'loop' || blend < 0.9) ? approach(cur, target, dt, 7) : target;
     drawAxes(cur);
+    if (p.symbol === 'dodeca') {
+      drawDodeca();
+      label = 'Dodecaedro in proiezione isometrica';
+    }
+    if (p.symbolMask && imageHref) updateSymbolMask();
     if (statusEl.textContent !== label) statusEl.textContent = label;
     requestAnimationFrame(frame);
   }
@@ -608,7 +828,7 @@
           reader.onload = () => {
             imageHref = reader.result;
             try { localStorage.setItem(STORE_IMG, imageHref); } catch (e) { /* immagine troppo grande per lo storage */ }
-            p.maskOn = true;
+            if (!p.symbolMask) p.maskOn = true;
             p.imagePreset = null;
             syncInputs(); applyStatic(); save();
           };
@@ -667,8 +887,15 @@
         input = document.createElement('input');
         input.type = 'checkbox';
         row.append(input, name);
-        input.onchange = () => { p[s.key] = input.checked; applyStatic(); save(); };
+        input.onchange = () => {
+          p[s.key] = input.checked;
+          // simbolo-maschera e cerchio interno si escludono a vicenda
+          if (s.key === 'symbolMask' && input.checked) p.maskOn = false;
+          if (s.key === 'maskOn' && input.checked) p.symbolMask = false;
+          syncInputs(); applyStatic(); save();
+        };
       }
+      if (s.only) row.dataset.only = s.only;
       inputs[s.key] = { input, out, s };
       section.append(row);
     }
@@ -679,7 +906,7 @@
     p.imagePreset = im ? im.id : null;
     imageHref = im ? im.src : null;
     try { localStorage.removeItem(STORE_IMG); } catch (e) {}
-    if (im) p.maskOn = true;
+    if (im && !p.symbolMask) p.maskOn = true;
     syncInputs(); applyStatic(); save();
   }
 
@@ -724,6 +951,10 @@
   async function embeddedFontCSS() {
     if (fontCache !== null) return fontCache;
     try {
+      const local = await fetch('fonts/opensans-embedded.css');
+      if (local.ok) { fontCache = await local.text(); return fontCache; }
+    } catch (e) { /* aperto da file:// — si prova con Google Fonts */ }
+    try {
       const css = await (await fetch(FONT_CSS_URL)).text();
       const blocks = css.match(/\/\* latin \*\/\s*@font-face\s*\{[^}]*\}/g) || [];
       let out = '';
@@ -756,10 +987,22 @@
       clone.querySelector('defs').prepend(style);
     }
     if (els.maskGroup.style.display === 'none') clone.querySelector('#maskGroup').remove();
+    if (els.symImgGroup.style.display === 'none') clone.querySelector('#symImgGroup').remove();
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
   }
 
-  function download(blob, name) {
+  // dentro claude.ai i file passano dalla capability "downloads"; in locale da un normale link
+  let downloadsApi;
+  const downloadsReady = (window.claude && window.claude.use)
+    ? window.claude.use('downloads').then((d) => (downloadsApi = d)).catch(() => (downloadsApi = null))
+    : Promise.resolve(null);
+  async function download(blob, name) {
+    await downloadsReady;
+    if (downloadsApi) {
+      try { await downloadsApi.save({ filename: name, data: blob }); }
+      catch (e) { if (e && e.code !== 'declined') console.warn('Salvataggio non riuscito:', e); }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -795,21 +1038,38 @@
   $('copyJson').onclick = async () => {
     const json = JSON.stringify(p, null, 2);
     try { await navigator.clipboard.writeText(json); $('copyJson').textContent = 'Copiato ✓'; }
-    catch (e) { prompt('Parametri:', json); }
+    catch (e) { console.log(json); $('copyJson').textContent = 'Copia non riuscita (vedi console)'; }
     setTimeout(() => { $('copyJson').textContent = 'Copia parametri (JSON)'; }, 1500);
   };
+  // dentro claude.ai la pagina sta in un riquadro: il link giusto è quello della barra degli indirizzi
+  const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+  if (framed) {
+    $('copyLink').style.display = 'none';
+    $('linkHint').textContent = "Le opzioni scelte sono salvate nell'indirizzo: copia il link dalla barra degli indirizzi o da Condividi. Le immagini caricate dal computer non viaggiano nel link.";
+  }
+  $('copyLink').onclick = async () => {
+    clearTimeout(hashTimer);
+    const h = await encodeState();
+    const url = location.href.split('#')[0] + (h ? '#' + h : '');
+    try { await navigator.clipboard.writeText(url); $('copyLink').textContent = 'Link copiato ✓'; }
+    catch (e) { console.log(url); $('copyLink').textContent = 'Copia non riuscita (vedi console)'; }
+    setTimeout(() => { $('copyLink').textContent = 'Copia link con queste impostazioni'; }, 1500);
+  };
+
   $('resetBtn').onclick = () => {
     p = { ...DEFAULTS };
+    imageHref = null;
     syncInputs(); applyStatic(); save();
   };
 
   // per debug / test dalla console
-  window.terraterra = { params: () => p, renderPng, svgString };
+  window.terraterra = { params: () => p, renderPng, svgString, encodeState, decodeState };
 
   // ---------- avvio ----------
   buildPanel();
   syncInputs();
   applyStatic();
+  if (location.hash.length > 1) loadFromHash(); else scheduleHash();
   requestAnimationFrame(frame);
   // rimisura il testo quando i font sono caricati
   Promise.all([
